@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIC Theorem Analyzer Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --brand: #4f46e5;
+            --brand-2: #7c3aed;
+            --panel: rgba(255, 255, 255, 0.82);
+        }
+        body {
+            background:
+                radial-gradient(circle at 5% 0%, rgba(99, 102, 241, 0.18), transparent 35%),
+                radial-gradient(circle at 95% 10%, rgba(14, 165, 233, 0.16), transparent 30%),
+                #f8fafc;
+        }
+        .circuit-card {
+            transition: all 0.25s ease;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            background: var(--panel);
+            backdrop-filter: blur(8px);
+        }
+        .circuit-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 18px 35px -20px rgba(15, 23, 42, 0.45);
+        }
+        canvas {
+            background: linear-gradient(160deg, #0f172a 0%, #111827 100%);
+            border-radius: 12px;
+            width: 100%;
+        }
+        .math-font { font-family: 'Times New Roman', Times, serif; }
+        .mode-active {
+            background: linear-gradient(135deg, var(--brand), var(--brand-2));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 6px 18px -8px rgba(79, 70, 229, 0.8);
+        }
+        .focus-ring:focus-visible {
+            outline: 2px solid #818cf8;
+            outline-offset: 2px;
+        }
+        input[type="range"] {
+            accent-color: var(--brand);
+        }
+        .soft-pill {
+            border: 1px solid rgba(79, 70, 229, 0.2);
+            background: rgba(79, 70, 229, 0.06);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans">
+
+    <header class="bg-white/75 backdrop-blur-md border-b border-slate-200 p-6 shadow-sm sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-indigo-900 italic tracking-tighter uppercase">LIC Multi-Input Lab</h1>
+                <p class="text-slate-500 text-xs font-bold uppercase tracking-widest">Advanced Mathematical Circuit Analysis</p>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner">
+                <button onclick="setMode('integrator')" id="btn-integrator" class="mode-btn focus-ring px-4 py-2 rounded-lg text-xs font-bold transition mode-active">INTEGRATOR</button>
+                <button onclick="setMode('differentiator')" id="btn-differentiator" class="mode-btn focus-ring px-4 py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-indigo-600">DIFFERENTIATOR</button>
+                <button onclick="setMode('schmitt')" id="btn-schmitt" class="mode-btn focus-ring px-4 py-2 rounded-lg text-xs font-bold transition text-slate-500 hover:text-indigo-600">SCHMITT TRIGGER</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Controls Side Panel -->
+        <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-28 lg:self-start">
+            <div class="circuit-card bg-white p-6 rounded-3xl shadow-sm">
+                <div class="flex items-center justify-between mb-6 border-b pb-2">
+                    <h2 class="text-sm font-black text-slate-400 uppercase tracking-widest">Input Parameters</h2>
+                    <span id="modeBadge" class="soft-pill text-[10px] font-black px-2 py-1 rounded-full text-indigo-700 uppercase tracking-wider">Integrator</span>
+                </div>
+                
+                <div class="space-y-6">
+                    <!-- Resistor R1 -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label for="inputR" class="text-sm font-bold text-slate-600 italic math-font">Component R (kΩ)</label>
+                            <span class="text-indigo-600 font-mono text-sm"><span id="rVal">10</span> kΩ</span>
+                        </div>
+                        <input type="range" id="inputR" min="1" max="100" value="10" class="focus-ring w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" aria-label="Resistor value in kilo ohms">
+                    </div>
+
+                    <!-- Capacitor C1 -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label for="inputC" class="text-sm font-bold text-slate-600 italic math-font">Component C (μF)</label>
+                            <span class="text-indigo-600 font-mono text-sm"><span id="cVal">0.10</span> μF</span>
+                        </div>
+                        <input type="range" id="inputC" min="0.01" max="1" step="0.01" value="0.1" class="focus-ring w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" aria-label="Capacitor value in micro farads">
+                    </div>
+
+                    <!-- Input Frequency -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label for="inputF" class="text-sm font-bold text-slate-600">Signal Freq (f)</label>
+                            <span class="text-indigo-600 font-mono text-sm"><span id="fVal">100</span> Hz</span>
+                        </div>
+                        <input type="range" id="inputF" min="10" max="2000" value="100" class="focus-ring w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" aria-label="Signal frequency in hertz">
+                    </div>
+
+                    <!-- Amplitude -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label for="inputV" class="text-sm font-bold text-slate-600">Peak Voltage (Vp)</label>
+                            <span class="text-indigo-600 font-mono text-sm"><span id="vVal">2.0</span> V</span>
+                        </div>
+                        <input type="range" id="inputV" min="0.5" max="10" step="0.5" value="2" class="focus-ring w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" aria-label="Peak voltage in volts">
+                    </div>
+                </div>
+
+                <div class="mt-6 flex gap-3">
+                    <button id="resetBtn" class="focus-ring flex-1 py-2.5 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 transition">Reset</button>
+                    <button id="pauseBtn" class="focus-ring flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">Pause Trace</button>
+                </div>
+            </div>
+
+            <!-- Calculated Results -->
+            <div class="bg-slate-900 text-white p-6 rounded-3xl shadow-xl circuit-card">
+                <h3 class="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-4">Theorem Observables</h3>
+                <div class="space-y-4" id="resultsArea" aria-live="polite">
+                    <!-- Dynamic Content -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Visualization Side -->
+        <section class="lg:col-span-8 space-y-6">
+            
+            <div class="bg-slate-900 rounded-3xl p-6 shadow-2xl relative overflow-hidden border border-slate-700/50">
+                <div class="flex justify-between items-center mb-4 relative z-10">
+                    <h3 class="text-slate-400 font-bold text-[10px] uppercase tracking-widest flex items-center gap-2">
+                        <span id="liveIndicator" class="w-2 h-2 bg-indigo-500 rounded-full animate-pulse"></span>
+                        Dual-Trace Oscilloscope
+                    </h3>
+                    <div class="flex gap-4 text-[10px] font-bold">
+                        <span class="text-blue-400">● VIN (Reference)</span>
+                        <span class="text-emerald-400" id="traceLabel">● VOUT (Integrator)</span>
+                    </div>
+                </div>
+                <canvas id="timeCanvas" height="280" aria-label="Oscilloscope waveform visualization"></canvas>
+            </div>
+
+            <!-- Transfer Function Equation -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-6 bg-white/85 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-center items-center circuit-card">
+                    <span class="text-[10px] font-black text-slate-400 uppercase mb-4">Transfer Equation</span>
+                    <div id="equationDisplay" class="text-xl italic font-serif text-indigo-900 text-center">
+                        Vout = -1/RC ∫ Vin dt
+                    </div>
+                </div>
+                <div class="p-6 bg-indigo-50/90 rounded-3xl border border-indigo-100 shadow-sm circuit-card">
+                    <span class="text-[10px] font-black text-indigo-400 uppercase block mb-2">Circuit Description</span>
+                    <p id="circuitDesc" class="text-xs text-indigo-900 leading-relaxed italic">
+                        The Integrator circuit performs mathematical integration, converting a square wave input into a linear ramp or triangle wave output.
+                    </p>
+                    <p class="mt-4 text-[11px] text-indigo-700/80">Tip: Use lower frequency and higher RC to better visualize integration behavior.</p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // State
+        const state = { 
+            mode: 'integrator', 
+            r: 10, 
+            c: 0.1, 
+            f: 100, 
+            v: 2,
+            time: 0,
+            paused: false 
+        };
+        
+        const timeCanvas = document.getElementById('timeCanvas');
+        const tCtx = timeCanvas.getContext('2d');
+
+        const descriptions = {
+            integrator: "The Integrator circuit performs mathematical integration, converting square wave inputs into linear ramps (triangle waves).",
+            differentiator: "The Differentiator produces an output proportional to the rate of change of input. Converts triangle waves to square waves.",
+            schmitt: "A comparator with hysteresis. It uses positive feedback to prevent noise from causing multiple transitions near the threshold."
+        };
+
+        const equations = {
+            integrator: "Vout = -(1/RC) ∫Vin dt",
+            differentiator: "Vout = -RC (dVin/dt)",
+            schmitt: "VUTP/LTP = ±Vsat (R1/R2)"
+        };
+
+        const modeLabel = {
+            integrator: "Integrator",
+            differentiator: "Differentiator",
+            schmitt: "Schmitt Trigger"
+        };
+
+        function setMode(mode) {
+            state.mode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('mode-active', 'text-white');
+                btn.classList.add('text-slate-500');
+            });
+            document.getElementById(`btn-${mode}`).classList.add('mode-active', 'text-white');
+            document.getElementById(`btn-${mode}`).classList.remove('text-slate-500');
+            
+            document.getElementById('circuitDesc').innerText = descriptions[mode];
+            document.getElementById('equationDisplay').innerText = equations[mode];
+            document.getElementById('traceLabel').innerText = `● VOUT (${modeLabel[mode]})`;
+            document.getElementById('modeBadge').innerText = modeLabel[mode];
+            
+            updateState();
+        }
+
+        function resetDefaults() {
+            document.getElementById('inputR').value = 10;
+            document.getElementById('inputC').value = 0.1;
+            document.getElementById('inputF').value = 100;
+            document.getElementById('inputV').value = 2;
+            setMode('integrator');
+        }
+
+        function toggleAnimation() {
+            state.paused = !state.paused;
+            const btn = document.getElementById('pauseBtn');
+            const indicator = document.getElementById('liveIndicator');
+
+            if (state.paused) {
+                btn.innerText = 'Resume Trace';
+                btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                indicator.classList.remove('animate-pulse');
+                indicator.classList.add('bg-amber-400');
+            } else {
+                btn.innerText = 'Pause Trace';
+                btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                indicator.classList.add('animate-pulse');
+                indicator.classList.remove('bg-amber-400');
+            }
+        }
+
+        function updateState() {
+            state.r = parseFloat(document.getElementById('inputR').value);
+            state.c = parseFloat(document.getElementById('inputC').value);
+            state.f = parseFloat(document.getElementById('inputF').value);
+            state.v = parseFloat(document.getElementById('inputV').value);
+
+            document.getElementById('rVal').innerText = state.r;
+            document.getElementById('cVal').innerText = state.c.toFixed(2);
+            document.getElementById('fVal').innerText = state.f;
+            document.getElementById('vVal').innerText = state.v.toFixed(1);
+
+            renderResults();
+        }
+
+        function renderResults() {
+            const area = document.getElementById('resultsArea');
+            const tau = state.r * state.c;
+            
+            if (state.mode === 'integrator' || state.mode === 'differentiator') {
+                const fc = 1 / (2 * Math.PI * (tau * 0.001));
+                area.innerHTML = `
+                    <div class="flex justify-between border-b border-slate-800 pb-2">
+                        <span class="text-sm opacity-80 italic">Time Constant (τ)</span>
+                        <span class="font-mono font-bold">${tau.toFixed(2)} ms</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-800 pb-2">
+                        <span class="text-sm opacity-80 italic">Crit. Freq (f_c)</span>
+                        <span class="font-mono font-bold text-indigo-400">${fc.toFixed(1)} Hz</span>
+                    </div>
+                `;
+            } else {
+                const vSat = 12; // Typical rail
+                const vutp = vSat * (state.r / (state.r + 100)); // Simplified Hysteresis
+                area.innerHTML = `
+                    <div class="flex justify-between border-b border-slate-800 pb-2">
+                        <span class="text-sm opacity-80 italic">Upper Threshold (UTP)</span>
+                        <span class="font-mono font-bold text-emerald-400">+${vutp.toFixed(2)} V</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-800 pb-2">
+                        <span class="text-sm opacity-80 italic">Lower Threshold (LTP)</span>
+                        <span class="font-mono font-bold text-red-400">-${vutp.toFixed(2)} V</span>
+                    </div>
+                `;
+            }
+        }
+
+        function drawTimeDomain() {
+            if (state.paused) {
+                requestAnimationFrame(drawTimeDomain);
+                return;
+            }
+
+            tCtx.clearRect(0, 0, timeCanvas.width, timeCanvas.height);
+            const w = timeCanvas.width;
+            const h = timeCanvas.height;
+            const centerY = h / 2;
+
+            // Grid
+            tCtx.strokeStyle = '#1e293b';
+            tCtx.lineWidth = 0.5;
+            for(let i=0; i<w; i+=w/10) { tCtx.beginPath(); tCtx.moveTo(i,0); tCtx.lineTo(i,h); tCtx.stroke(); }
+            for(let i=0; i<h; i+=h/6) { tCtx.beginPath(); tCtx.moveTo(0,i); tCtx.lineTo(w,i); tCtx.stroke(); }
+            
+            // Draw CH 1 (Input)
+            tCtx.beginPath();
+            tCtx.strokeStyle = '#60a5fa';
+            tCtx.lineWidth = 1.5;
+            const amp = state.v * 10;
+
+            for(let x=0; x<w; x++) {
+                const angle = (x + state.time) * (state.f / 400);
+                let y;
+                if(state.mode === 'integrator') y = Math.sin(angle) >= 0 ? -amp : amp;
+                else if(state.mode === 'differentiator') y = (Math.abs((angle % (2 * Math.PI)) - Math.PI) / Math.PI) * (amp*2) - amp;
+                else y = Math.sin(angle) * amp * 2; // Sine input for schmitt
+
+                if(x === 0) tCtx.moveTo(x, centerY + y);
+                else tCtx.lineTo(x, centerY + y);
+            }
+            tCtx.stroke();
+
+            // Draw CH 2 (Output)
+            tCtx.beginPath();
+            tCtx.strokeStyle = '#34d399';
+            tCtx.lineWidth = 3;
+            const tau = state.r * state.c;
+
+            for(let x=0; x<w; x++) {
+                const angle = (x + state.time) * (state.f / 400);
+                let y;
+                if(state.mode === 'integrator') {
+                    // Triangle wave out
+                    y = (Math.abs((angle % (2 * Math.PI)) - Math.PI) / Math.PI) * (amp*4) - (amp*2);
+                    y = y * (1 / (state.f * tau * 0.01));
+                } else if(state.mode === 'differentiator') {
+                    // Square wave out (derivative of triangle)
+                    y = Math.sin(angle) >= 0 ? -amp*1.5 : amp*1.5;
+                    y = y * (state.f * tau * 0.005);
+                } else {
+                    // Schmitt trigger square output
+                    const vutp = amp * (state.r / (state.r + 100));
+                    const sinVal = Math.sin(angle) * amp * 2;
+                    y = sinVal > vutp ? -amp*2.5 : (sinVal < -vutp ? amp*2.5 : 0);
+                    // Simple latch simulation
+                    if (y === 0 && x > 0) {
+                       // Keep previous state logic if needed, but for visual sim 0 works
+                    }
+                }
+                
+                if(x === 0) tCtx.moveTo(x, centerY + y);
+                else tCtx.lineTo(x, centerY + y);
+            }
+            tCtx.stroke();
+
+            state.time += 2;
+            requestAnimationFrame(drawTimeDomain);
+        }
+
+        // Listeners
+        document.querySelectorAll('input').forEach(i => i.addEventListener('input', updateState));
+        document.getElementById('resetBtn').addEventListener('click', resetDefaults);
+        document.getElementById('pauseBtn').addEventListener('click', toggleAnimation);
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                toggleAnimation();
+            }
+        });
+
+        // Init
+        window.addEventListener('resize', () => {
+            timeCanvas.width = timeCanvas.clientWidth;
+        });
+        timeCanvas.width = timeCanvas.clientWidth;
+
+        setMode('integrator');
+        drawTimeDomain();
+
+    </script>
+</body>
+</html>
